@@ -48,6 +48,13 @@ workers: process.env.CI ? 2 : undefined,
       use: { ...devices['Desktop Safari'] },
     },
 
+    {
+  name: 'api',
+  testDir: './api',
+  use: {
+    baseURL: 'https://jsonplaceholder.typicode.com',
+  },
+},
 
     /* Test against mobile viewports. */
     // {
