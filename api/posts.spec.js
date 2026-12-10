@@ -1,17 +1,14 @@
-import { test, expect } from '@playwright/test';
-import { PostsClient } from '../clients/PostsClient.js';
+import { test, expect } from '../fixtures/api-fixtures.js';
+import { apiTestData } from '../utils/api-test-data.js';
+import { validateJsonResponse } from '../utils/api-validators.js';
 
-test('GET - retrieve an existing post', async ({ request }) => {
-    const postsClient = new PostsClient(request);
-    const response = await postsClient.getPost(1);
+test('GET existing post', async ({ postsClient }) => {
+    const response = await postsClient.getPost(apiTestData.existingPostId);
 
-    expect(response.status()).toBe(200);
-    expect(response.headers()['content-type']).toContain('application/json');
+    const responseBody = await validateJsonResponse(response, 200);
 
-    const responseBody = await response.json();
-
-    expect(responseBody.id).toBe(1);
-    expect(responseBody.userId).toBe(1);
+    expect(responseBody.id).toBe(apiTestData.existingPostId);
+    expect(responseBody.userId).toBe(apiTestData.existingUserId);
 
     expect(typeof responseBody.title).toBe('string');
     expect(responseBody.title.trim()).not.toBe('');
@@ -20,46 +17,21 @@ test('GET - retrieve an existing post', async ({ request }) => {
     expect(responseBody.body.trim()).not.toBe('');
 });
 
-test('GET - retrieve a nonexistent post', async ({ request }) => {
+test('GET - retrieve a nonexistent post', async ({ postsClient }) => {
+    const response = await postsClient.getPost(apiTestData.nonexistentPostId);
 
-    // Send GET request
-    const postsClient = new PostsClient(request);
-    const response = await postsClient.getPost(9999); // Assuming post with ID 9999 does not exist
+    const responseBody = await validateJsonResponse(response, 404);
 
-    // Validate HTTP status code
-    expect(response.status()).toBe(404);
-
-    // Validate response headers
-    expect(response.headers()['content-type']).toContain('application/json');
-
-    // Parse JSON response
-    const responseBody = await response.json();
-
-    // Validate response body
     expect(responseBody).toEqual({});
 });
 
-test('POST - create a new post', async ({ request }) => {
+test('POST - create a new post', async ({ postsClient }) => {
+    const payload = apiTestData.createPostPayload;
 
-    const payload = {
-        title: 'QA Automation with Playwright',
-        body: 'Learning automated API testing',
-        userId: 1
-    };
-
-    const postsClient = new PostsClient(request);
     const response = await postsClient.createPost(payload);
 
-    // Validate status code
-    expect(response.status()).toBe(201);
+    const responseBody = await validateJsonResponse(response, 201);
 
-    // Validate response headers
-    expect(response.headers()['content-type']).toContain('application/json');
-
-    // Parse JSON response
-    const responseBody = await response.json();
-
-    // Validate response properties
     expect(Number.isInteger(responseBody.id)).toBe(true);
     expect(responseBody.id).toBeGreaterThan(0);
     expect(responseBody.title).toBe(payload.title);
@@ -67,58 +39,31 @@ test('POST - create a new post', async ({ request }) => {
     expect(responseBody.userId).toBe(payload.userId);
 });
 
-test('PUT - update an existing post', async ({ request }) => {
+test('PUT - update an existing post', async ({ postsClient }) => {
 
-    const payload = {
-        id: 1,
-        title: 'Updated QA Automation title',
-        body: 'Updated post content',
-        userId: 1
-    };
+    const payload = apiTestData.updatePostPayload;
 
-    // Send PUT request
-    const postsClient = new PostsClient(request);
-    const response = await postsClient.updatePost(1, payload);
+    const response = await postsClient.updatePost(apiTestData.existingPostId, payload);
 
     // Validate status code
-    expect(response.status()).toBe(200);
+    const responseBody = await validateJsonResponse(response, 200);
 
-    // Validate response headers
-    expect(response.headers()['content-type']).toContain('application/json');
-
-    // Parse JSON response
-    const responseBody = await response.json();
-
-
+    // Validate response body
     expect(responseBody).toEqual(payload);
 });
 
-test('PATCH - partially update an existing post', async ({ request }) => {
-
-    const payload = {
-        title: 'Updated title using PATCH'
-    };
-
-    const postsClient = new PostsClient(request);
+test('PATCH - partially update an existing post', async ({ postsClient }) => {
+    const payload = apiTestData.patchPostPayload;
 
     // Retrieve the original resource
-    const originalResponse = await postsClient.getPost(1);
-    expect(originalResponse.status()).toBe(200);
+    const originalResponse = await postsClient.getPost(apiTestData.existingPostId);
 
-    const originalBody = await originalResponse.json();
+    const originalBody = await validateJsonResponse(originalResponse, 200);
 
     // Send PATCH request
-    const response = await postsClient.patchPost(1, payload);
+    const response = await postsClient.patchPost(apiTestData.existingPostId, payload);
 
-
-    // Validate status code
-    expect(response.status()).toBe(200);
-
-    // Validate response headers
-    expect(response.headers()['content-type']).toContain('application/json');
-
-    // Parse JSON response
-    const responseBody = await response.json();
+    const responseBody = await validateJsonResponse(response, 200);
 
     // Validate the updated title
     expect(responseBody.title).toBe(payload.title);
@@ -129,22 +74,10 @@ test('PATCH - partially update an existing post', async ({ request }) => {
     expect(responseBody.userId).toBe(originalBody.userId);
 });
 
-test('DELETE - delete an existing post', async ({ request }) => {
+test('DELETE - delete an existing post', async ({ postsClient }) => {
+    const response = await postsClient.deletePost(apiTestData.existingPostId);
 
-    // Send DELETE request
-    const postsClient = new PostsClient(request);
-    const response = await postsClient.deletePost(1);
+    const responseBody = await validateJsonResponse(response, 200);
 
-    // Validate status code
-    expect(response.status()).toBe(200);
-
-    // Validate response headers
-    expect(response.headers()['content-type']).toContain('application/json');
-
-    // Parse JSON response
-    const responseBody = await response.json();
-
-    // Validate response body
     expect(responseBody).toEqual({});
-
 });
